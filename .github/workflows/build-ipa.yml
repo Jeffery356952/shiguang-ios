@@ -52,10 +52,12 @@ jobs:
           test -d "$APP"
           rm -rf "$APP/client"
           cp -R client "$APP/client"
+          rm -rf client client-assets.zip
           mkdir -p Payload
           rm -rf Payload/ShiguangApp.app
-          cp -R "$APP" Payload/ShiguangApp.app
+          mv "$APP" Payload/ShiguangApp.app
           zip -qry ShiguangDabaozha.ipa Payload
+          rm -rf Payload
           ls -lh ShiguangDabaozha.ipa
 
       - name: Upload IPA
