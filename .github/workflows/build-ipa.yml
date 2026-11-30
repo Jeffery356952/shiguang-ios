@@ -1,0 +1,67 @@
+name: Build unsigned IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ipa
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch bundled H5 assets
+        run: |
+          set -euo pipefail
+          curl -fL --retry 5 --retry-delay 5 --connect-timeout 30 \
+            -o client-assets.zip \
+            http://43.143.67.119/download/client-assets.zip
+          ls -lh client-assets.zip
+          unzip -q client-assets.zip
+          test -f client/index.html
+          du -sh client
+
+      - name: Build unsigned app
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -project ShiguangApp.xcodeproj \
+            -target ShiguangApp \
+            -configuration Release \
+            -sdk iphoneos \
+            SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Embed assets and package IPA
+        run: |
+          set -euo pipefail
+          APP="$PWD/build/Release-iphoneos/ShiguangApp.app"
+          test -d "$APP"
+          rm -rf "$APP/client"
+          cp -R client "$APP/client"
+          mkdir -p Payload
+          rm -rf Payload/ShiguangApp.app
+          cp -R "$APP" Payload/ShiguangApp.app
+          zip -qry ShiguangDabaozha.ipa Payload
+          ls -lh ShiguangDabaozha.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ShiguangDabaozha-ipa
+          path: ShiguangDabaozha.ipa
+          compression-level: 0
+          retention-days: 7

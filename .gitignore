@@ -1,0 +1,7 @@
+build/
+Payload/
+*.ipa
+client/
+client-assets.zip
+.DS_Store
+DerivedData/
