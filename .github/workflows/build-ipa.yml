@@ -6,7 +6,7 @@ on:
     branches: [ main ]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: ios-ipa
@@ -60,10 +60,11 @@ jobs:
           rm -rf Payload
           ls -lh ShiguangDabaozha.ipa
 
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
+      - name: Publish IPA release
+        uses: softprops/action-gh-release@v2
         with:
-          name: ShiguangDabaozha-ipa
-          path: ShiguangDabaozha.ipa
-          compression-level: 0
-          retention-days: 7
+          tag_name: ipa-${{ github.run_number }}
+          name: 时光大爆炸 IPA ${{ github.run_number }}
+          body: 全内置 H5 资源的未签名 IPA，下载后自行签名安装。
+          files: ShiguangDabaozha.ipa
+          fail_on_unmatched_files: true
